@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Thousand Questions 💖</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family: Arial, Helvetica, sans-serif;
+  background:linear-gradient(135deg,#ffe4ec,#ffd6e7);
+  overflow:hidden;
+}
+
+/* ❄️ snow */
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.snowflake{position:absolute;top:-10px;color:#fff;opacity:.85;animation:fall linear}
+@keyframes fall{to{transform:translateY(100vh) translateX(20px);opacity:0}}
+
+/* 💖 heart */
+.heart{position:absolute;top:-10px;pointer-events:none;animation:fall linear}
+
+/* fade */
+.fade{animation:fadeIn .35s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* FAKE CHAT INTRO */
+#chat{
+  position:fixed;inset:0;background:#000;color:#fff;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:10
+}
+.msg{
+  display:none;
+  background:#1e1e1e;border-radius:16px;padding:10px 14px;margin:6px 0;max-width:80%;
+}
+.typing{opacity:.6}
+
+/* game */
+.container{height:100vh;display:flex;justify-content:center;align-items:center}
+.wrap{display:none;flex-direction:column;align-items:center;gap:18px}
+
+/* avatar */
+.character{
+  padding:14px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,158,203,.28),transparent 70%);
+}
+.avatar{
+  width:120px;height:120px;object-fit:cover;border-radius:50%;
+  border:3px solid #ff4d88;
+  box-shadow:0 0 20px #ff4d88,0 0 40px #ff9ecb;
+  animation:float 3s ease-in-out infinite, glow 2s infinite alternate;
+}
+@keyframes float{50%{transform:translateY(-10px)}}
+@keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.2)}}
+
+/* card */
+.card{
+  background:#fff;padding:18px;border-radius:20px;
+  width:92%;max-width:420px;text-align:center
+}
+
+/* buttons */
+button{
+  width:100%;padding:12px;margin:6px 0;border:none;border-radius:12px;
+  transition:.15s;background:#fff
+}
+button:active{transform:scale(.96);background:#ffd6e7}
+
+/* letter */
+#letter{
+  display:none;position:fixed;inset:0;
+  background:linear-gradient(135deg,#000,#1a1a1a);
+  color:#fff;justify-content:center;align-items:center;flex-direction:column;z-index:20
+}
+.envelope{
+  width:220px;height:140px;background:#fff;border-radius:12px;position:relative;
+  cursor:pointer;display:flex;justify-content:center;align-items:center;overflow:hidden;
+  transition:.5s
+}
+.envelope:hover{transform:scale(1.05)}
+.cover{
+  position:absolute;inset:0;background:#ff4d88;
+  clip-path:polygon(0 0,100% 0,50% 60%);
+  transition:.6s;transform-origin:top
+}
+.envelope.open .cover{transform:rotateX(180deg)}
+.envelope .text{position:relative;z-index:2;color:#333;font-weight:bold}
+.msgBox{
+  display:none;margin-top:22px;font-size:22px;text-align:center;line-height:1.4;
+  width:90%;max-width:520px
+}
+
+/* tiny footer hint */
+.hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);opacity:.5;font-size:12px}
+</style>
+</head>
+
+<body>
+
+<div id="snow"></div>
+
+<!-- FAKE CHAT -->
+<div id="chat">
+  <div class="msg">Ê…</div>
+  <div class="msg">T có cái này muốn hỏi cậu</div>
+  <div class="msg">Trả lời thật nha 😏</div>
+  <div class="msg typing">đang nhập…</div>
+  <button onclick="start()" style="margin-top:12px;padding:14px 26px;border-radius:18px;background:#ff6fa5;color:#fff;border:none">
+    Bắt đầu
+  </button>
+</div>
+
+<!-- GAME -->
+<div class="container">
+  <div class="wrap" id="game">
+
+    <div class="character">
+      <!-- avatar của bạn -->
+      <img src="https://lh3.googleusercontent.com/d/1t_v8QPXl1OitZ6Gm67lSv3_72fWiFO5l" class="avatar">
+    </div>
+
+    <div class="card fade">
+      <h2 id="q"></h2>
+      <div id="ans"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- LETTER -->
+<div id="letter">
+  <div class="envelope" onclick="openLetter()">
+    <div class="cover"></div>
+    <div class="text">💌 Tap để mở</div>
+  </div>
+  <div class="msgBox" id="msg"></div>
+</div>
+
+<div class="hint">tap để chọn • kéo nhẹ là qua • enjoy 😏</div>
+
+<script>
+// audio
+const click = new Audio("https://www.soundjay.com/buttons/sounds/button-16.mp3");
+let bg = new Audio("https://cdn.pixabay.com/download/audio/2022/03/15/audio_5a4c0a89c1.mp3");
+bg.loop = true; bg.volume = .45;
+
+// data
+const quiz = [
+ {q:"Họ thích làm gì lúc rảnh?",a:["Nghe nhạc","Chơi game","Xem phim","Lướt mạng"]},
+ {q:"Gu nhạc của họ?",a:["Ballad","Rap","Lofi","EDM"]},
+ {q:"Họ thích gì?",a:["Mèo","Chó","Cả hai"]},
+ {q:"Họ thích đi đâu?",a:["Ở nhà","Cafe","Du lịch"]},
+ {q:"Gu ăn uống?",a:["Ngọt","Mặn","Ăn vặt"]}
+];
+
+let i=0;
+
+// fake chat show
+document.querySelectorAll("#chat .msg").forEach((m,idx)=>{
+  setTimeout(()=>m.style.display="block", idx*900);
+});
+
+// start
+function start(){
+  document.getElementById("chat").style.display="none";
+  document.getElementById("game").style.display="flex";
+  bg.play().catch(()=>{});
+  load();
+}
+
+// load question
+function load(){
+  if(i>=quiz.length){
+    document.getElementById("game").style.display="none";
+    document.getElementById("letter").style.display="flex";
+    heartEffect();
+    return;
+  }
+  let q=quiz[i];
+  document.getElementById("q").innerText=q.q;
+
+  let box=document.getElementById("ans");
+  box.innerHTML="";
+
+  q.a.forEach(x=>{
+    let b=document.createElement("button");
+    b.innerText=x;
+
+    b.onclick=()=>{
+      try{navigator.vibrate && navigator.vibrate(20);}catch(e){}
+      click.currentTime=0; click.play();
+      b.style.background="#ff9ecb"; b.style.transform="scale(.96)";
+
+      setTimeout(()=>{ i++; load(); },150);
+    };
+    box.appendChild(b);
+  });
+}
+
+// typewriter
+function typeText(el, text, speed=28){
+  el.innerHTML="";
+  let i=0;
+  function tick(){
+    if(i<text.length){
+      el.innerHTML += text.charAt(i);
+      i++; setTimeout(tick, speed);
+    }
+  }
+  tick();
+}
+
+// open letter + plot twist
+function openLetter(){
+  const env=document.querySelector(".envelope");
+  env.classList.add("open");
+
+  setTimeout(()=>{
+    const box=document.getElementById("msg");
+    box.style.display="block";
+
+    const script =
+`Thật ra…
+
+Đây không phải quiz đâu.
+
+T chỉ đang tìm cách hiểu cậu hơn thôi.
+
+Vì…
+
+t thích cậu 💖`;
+
+    typeText(box, script, 28);
+    bg.pause();
+  },600);
+}
+
+// snow
+setInterval(()=>{
+  let s=document.createElement("div");
+  s.className="snowflake";
+  s.innerText="❄";
+  s.style.left=Math.random()*100+"%";
+  s.style.animationDuration=(4+Math.random()*4)+"s";
+  document.body.appendChild(s);
+  setTimeout(()=>s.remove(),8000);
+},300);
+
+// hearts on ending
+let started=false;
+function heartEffect(){
+  if(started) return; started=true;
+  setInterval(()=>{
+    let h=document.createElement("div");
+    h.className="heart";
+    h.innerText="💖";
+    h.style.left=Math.random()*100+"%";
+    h.style.animationDuration=(4+Math.random()*3)+"s";
+    document.body.appendChild(h);
+    setTimeout(()=>h.remove(),6000);
+  },450);
+}
+</script>
+</body>
+  </html>
